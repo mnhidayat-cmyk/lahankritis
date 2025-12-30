@@ -1,0 +1,53 @@
+[
+	{
+		"id": 1,
+		"name": "John Doe",
+		"username": "johndoe",
+		"email": "johndoe@example.com",
+		"employee_id": "119028123712439",
+		"division": "Sumber Daya Manusia",
+		"position": "Kepala Divisi",
+		"role_id": 1,
+		"role_name": "Super Admin",
+		"status": "Active",
+		"avatar": {
+			"type": "initial",
+			"value": "JD",
+			"class": "bg-primary text-inverse-primary"
+		}
+	},
+	{
+		"id": 2,
+		"name": "Jane Smith",
+		"username": "janesmith",
+		"email": "janesmith@example.com",
+		"employee_id": "119028123712440",
+		"division": "Sumber Daya Manusia",
+		"position": "Kepala Divisi",
+		"role_id": 2,
+		"role_name": "Sekretaris",
+		"status": "Active",
+		"avatar": {
+			"type": "initial",
+			"value": "JS",
+			"class": "bg-success text-inverse-success"
+		}
+	},
+	{
+		"id": 3,
+		"name": "Robert Fox",
+		"username": "robertfox",
+		"email": "robertfox@example.com",
+		"employee_id": "119028123712441",
+		"division": "Sumber Daya Manusia",
+		"position": "Kepala Divisi",
+		"role_id": 3,
+		"role_name": "Admin",
+		"status": "Active",
+		"avatar": {
+			"type": "initial",
+			"value": "RF",
+			"class": "bg-warning text-inverse-warning"
+		}
+	}
+]

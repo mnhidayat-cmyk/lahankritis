@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Wilayah Sungai API Tester</title>
+		<link
+			rel="stylesheet"
+			href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+		/>
+		<style>
+			* {
+				margin: 0;
+				padding: 0;
+				box-sizing: border-box;
+			}
+
+			body {
+				font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+				background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+				min-height: 100vh;
+				padding: 20px;
+			}
+
+			.container {
+				max-width: 1200px;
+				margin: 0 auto;
+			}
+
+			header {
+				background: white;
+				padding: 30px;
+				border-radius: 10px;
+				margin-bottom: 30px;
+				box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+			}
+
+			h1 {
+				color: #333;
+				margin-bottom: 10px;
+			}
+
+			.subtitle {
+				color: #666;
+				font-size: 14px;
+			}
+
+			.endpoints {
+				display: grid;
+				grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+				gap: 20px;
+				margin-bottom: 30px;
+			}
+
+			.endpoint-card {
+				background: white;
+				padding: 20px;
+				border-radius: 10px;
+				box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+				transition: transform 0.3s, box-shadow 0.3s;
+			}
+
+			.endpoint-card:hover {
+				transform: translateY(-5px);
+				box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+			}
+
+			.endpoint-card h3 {
+				color: #667eea;
+				font-size: 16px;
+				margin-bottom: 10px;
+				display: flex;
+				align-items: center;
+				gap: 10px;
+			}
+
+			.method {
+				display: inline-block;
+				background: #4caf50;
+				color: white;
+				padding: 2px 8px;
+				border-radius: 3px;
+				font-size: 12px;
+				font-weight: bold;
+			}
+
+			.endpoint-card p {
+				color: #666;
+				font-size: 13px;
+				margin-bottom: 15px;
+				line-height: 1.5;
+			}
+
+			.endpoint-card code {
+				background: #f5f5f5;
+				padding: 8px;
+				border-left: 3px solid #667eea;
+				display: block;
+				font-size: 12px;
+				margin-bottom: 15px;
+				overflow-x: auto;
+			}
+
+			.btn-group {
+				display: flex;
+				gap: 10px;
+			}
+
+			button {
+				flex: 1;
+				padding: 10px 15px;
+				border: none;
+				border-radius: 5px;
+				cursor: pointer;
+				font-size: 13px;
+				font-weight: bold;
+				transition: all 0.3s;
+			}
+
+			.btn-test {
+				background: #667eea;
+				color: white;
+			}
+
+			.btn-test:hover {
+				background: #5568d3;
+			}
+
+			.btn-copy {
+				background: #f0f0f0;
+				color: #333;
+			}
+
+			.btn-copy:hover {
+				background: #e0e0e0;
+			}
+
+			.results {
+				background: white;
+				padding: 20px;
+				border-radius: 10px;
+				box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+			}
+
+			.result-item {
+				margin-bottom: 30px;
+				border-bottom: 1px solid #eee;
+				padding-bottom: 20px;
+			}
+
+			.result-item:last-child {
+				border-bottom: none;
+			}
+
+			.result-header {
+				display: flex;
+				align-items: center;
+				gap: 15px;
+				margin-bottom: 15px;
+			}
+
+			.result-title {
+				font-weight: bold;
+				color: #333;
+			}
+
+			.status {
+				padding: 5px 10px;
+				border-radius: 3px;
+				font-size: 12px;
+				font-weight: bold;
+			}
+
+			.status.success {
+				background: #4caf50;
+				color: white;
+			}
+
+			.status.error {
+				background: #f44336;
+				color: white;
+			}
+
+			.status.loading {
+				background: #2196f3;
+				color: white;
+			}
+
+			.response-container {
+				background: #f5f5f5;
+				padding: 15px;
+				border-radius: 5px;
+				overflow-x: auto;
+			}
+
+			pre {
+				font-size: 12px;
+				color: #333;
+				margin: 0;
+			}
+
+			.loading-spinner {
+				display: inline-block;
+				width: 16px;
+				height: 16px;
+				border: 3px solid #f3f3f3;
+				border-top: 3px solid #667eea;
+				border-radius: 50%;
+				animation: spin 1s linear infinite;
+				margin-right: 10px;
+			}
+
+			@keyframes spin {
+				0% {
+					transform: rotate(0deg);
+				}
+				100% {
+					transform: rotate(360deg);
+				}
+			}
+
+			.info-box {
+				background: #e3f2fd;
+				border-left: 4px solid #2196f3;
+				padding: 15px;
+				margin-bottom: 20px;
+				border-radius: 5px;
+			}
+
+			.info-box strong {
+				color: #1976d2;
+			}
+
+			.info-box p {
+				color: #555;
+				font-size: 13px;
+				margin: 0;
+			}
+		</style>
+	</head>
+	<body>
+		<div class="container">
+			<header>
+				<h1>🌊 Wilayah Sungai API Tester</h1>
+				<p class="subtitle">Test Watershed Data API Endpoints</p>
+			</header>
+
+			<div class="info-box">
+				<strong><i class="fas fa-info-circle"></i> API Base URL:</strong>
+				<p>http://lahankritis.test/api/v1</p>
+			</div>
+
+			<div class="endpoints" id="endpoints"></div>
+
+			<div class="results" id="results" style="display: none">
+				<h2 style="margin-bottom: 20px; color: #333">Test Results</h2>
+				<div id="result-content"></div>
+			</div>
+		</div>
+
+		<script>
+			const BASE_URL = "http://lahankritis.test/api/v1";
+					{
+						title: "Get All Watersheds",
+						method: "GET",
+						path: "/watersheds",
+						description: "Retrieve list of all active watersheds (metadata only)",
+						id: "all-watersheds",
+					},
+					{
+						title: "Get Watershed Detail",
+						method: "GET",
+						path: "/wilayah-sungai/{ws_id}",
+						description:
+							"Get complete watershed data including boundary geometry. Use ws_id=2 for Brantas",
+						id: "detail",
+						example: "/wilayah-sungai/2",
+					},
+					{
+						title: "Get Watershed Boundary",
+						method: "GET",
+						path: "/wilayah-sungai/{ws_id}/boundary",
+						description: "Get only the GeoJSON boundary geometry for map display",
+						id: "boundary",
+						example: "/wilayah-sungai/2/boundary",
+					},
+					{
+						title: "Get All Boundaries",
+						method: "GET",
+						path: "/wilayah-sungai/all/boundaries",
+						description: "Get all watershed boundaries (for map overlay display)",
+						id: "all-boundaries",
+					},
+					{
+						title: "Get Boundary Info",
+						method: "GET",
+						path: "/wilayah-sungai/{ws_id}/boundary-info",
+						description: "Get boundary metadata (file size, source, import date)",
+						id: "boundary-info",
+						example: "/wilayah-sungai/2/boundary-info",
+					},
+				];
+
+				function renderEndpoints() {
+					const container = document.getElementById("endpoints");
+					container.innerHTML = endpoints
+						.map((ep, idx) => {
+							const url =
+								BASE_URL + (ep.example || ep.path.replace("{ws_id}", "2"));
+							return `
+			                  <div class="endpoint-card">
+			                      <h3>
+			                          <span class="method">${ep.method}</span>
+			                          ${ep.title}
+			                      </h3>
+			                      <p>${ep.description}</p>
+			                      <code>${ep.path}</code>
+			                      <div class="btn-group">
+			                          <button class="btn-test" onclick="testEndpoint('${url}', '${ep.title}', ${idx})">
+			                              <i class="fas fa-play"></i> Test
+			                          </button>
+			                          <button class="btn-copy" onclick="copyToClipboard('${url}')">
+			                              <i class="fas fa-copy"></i> Copy URL
+			                          </button>
+			                      </div>
+			                  </div>
+			              `;
+						})
+						.join("");
+				}
+
+				function copyToClipboard(text) {
+					navigator.clipboard.writeText(text).then(() => {
+						alert("URL copied to clipboard!");
+					});
+				}
+
+				async function testEndpoint(url, title, index) {
+					const resultsDiv = document.getElementById("results");
+					const resultContent = document.getElementById("result-content");
+
+					resultsDiv.style.display = "block";
+
+					const resultId = `result-${index}`;
+					let resultDiv = document.getElementById(resultId);
+
+					if (!resultDiv) {
+						resultDiv = document.createElement("div");
+						resultDiv.id = resultId;
+						resultDiv.className = "result-item";
+						resultContent.appendChild(resultDiv);
+					}
+
+					resultDiv.innerHTML = `
+			              <div class="result-header">
+			                  <span class="loading-spinner"></span>
+			                  <span class="result-title">${title}</span>
+			                  <span class="status loading">Loading...</span>
+			              </div>
+			              <div class="response-container">
+			                  <pre>Fetching data...</pre>
+			              </div>
+			          `;
+
+					try {
+						const response = await fetch(url);
+						const data = await response.json();
+
+						resultDiv.innerHTML = `
+			                  <div class="result-header">
+			                      <span class="result-title">${title}</span>
+			                      <span class="status ${
+														response.ok ? "success" : "error"
+													}">
+			                          ${response.status} ${response.statusText}
+			                      </span>
+			                  </div>
+			                  <div class="response-container">
+			                      <pre>${JSON.stringify(data, null, 2)}</pre>
+			                  </div>
+			              `;
+					} catch (error) {
+						resultDiv.innerHTML = `
+			                  <div class="result-header">
+			                      <span class="result-title">${title}</span>
+			                      <span class="status error">Error</span>
+			                  </div>
+			                  <div class="response-container">
+			                      <pre>Error: ${error.message}\n\nMake sure the API server is running at: ${BASE_URL}</pre>
+			                  </div>
+			              `;
+					}
+				}
+
+				// Render endpoints on page load
+				document.addEventListener("DOMContentLoaded", renderEndpoints);
+		</script>
+	</body>
+</html>

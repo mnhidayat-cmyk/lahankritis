@@ -1,0 +1,22 @@
+[
+	{
+		"id": 1,
+		"parent_id": 2,
+		"name": "Staff"
+	},
+	{
+		"id": 2,
+		"parent_id": 4,
+		"name": "Manager"
+	},
+	{
+		"id": 3,
+		"parent_id": 4,
+		"name": "Supervisor"
+	},
+	{
+		"id": 4,
+		"parent_id": 0,
+		"name": "Direktur"
+	}
+]

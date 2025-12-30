@@ -1,0 +1,1424 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <title>Lahan Kritis WS Bengawan Solo</title>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <link rel="shortcut icon" href="https://grc.jasatirta1.co.id/assets/media/logos/favicon.ico?time=1750911840" />
+        <link rel="stylesheet" href="css/leaflet.css">
+        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css">
+        <link rel="stylesheet" href="css/L.Control.Locate.min.css">
+        <link rel="stylesheet" href="css/qgis2web.css">
+        <link rel="stylesheet" href="css/fontawesome-all.min.css">
+        <link rel="stylesheet" href="css/leaflet-control-geocoder.Geocoder.css">
+        <link rel="stylesheet" href="css/leaflet-measure.css">
+        <!-- Bootstrap 5 -->
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+        <!-- MarkerCluster CSS -->
+        <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+        <!-- MarkerCluster JS -->
+        <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+        <style>
+            html,
+            body,
+            #map {
+                width: 100%;
+                height: 100%;
+                padding: 0;
+                margin: 0;
+            }
+        
+            #sidebar {
+                height: 100vh;
+                overflow-y: auto;
+                overflow-x: hidden;
+            }
+            
+            .leaflet-image-layer {
+                image-rendering: auto !important;
+            }
+
+            .icon-wrapper {
+                width: 30px;
+                height: 30px;
+                background-color: white;
+                border-radius: 50%;
+                border: 2px solid green;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                box-shadow: 0 1px 4px rgba(0,0,0,0.4);
+                transition: transform 0.2s ease;
+            }
+            .icon-wrapper img {
+                width: 18px;
+                height: 18px;
+                pointer-events: none;
+            }
+
+            .icon-wrapper:hover {
+                transform: scale(1.4);
+                z-index: 9999;
+            }
+            </style>
+        <title></title>
+    </head>
+    <body>
+        <div class="container-fluid">
+            <div class="row">
+                <div class="col-md-4 bg-light p-3" id="sidebar" style="height: 100vh; overflow-y: auto;">
+                    <h5>Informasi Wilayah</h5>
+                    <div id="infoTable" class="mb-3"></div>
+                    <canvas id="infoChart" class="w-100" style="max-height: 350px;"></canvas>
+                </div>
+        
+                <!-- Map -->
+                <div class="col-md-8 p-0">
+                    <div id="map" style="height: 100vh;"></div>
+                </div>
+            </div>
+        </div>
+
+        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/@turf/turf@6/turf.min.js"></script>
+        <script src="js/qgis2web_expressions.js"></script>
+        <script src="js/leaflet.js"></script>
+        <script src="js/L.Control.Layers.Tree.min.js"></script>
+        <script src="js/L.Control.Locate.min.js"></script>
+        <script src="js/leaflet.rotatedMarker.js"></script>
+        <script src="js/leaflet.pattern.js"></script>
+        <script src="js/leaflet-hash.js"></script>
+        <script src="js/Autolinker.min.js"></script>
+        <script src="js/rbush.min.js"></script>
+        <script src="js/labelgun.min.js"></script>
+        <script src="js/labels.js"></script>
+        <script src="js/leaflet-control-geocoder.Geocoder.js"></script>
+        <script src="js/leaflet-measure.js"></script>
+        <script src="data/BatasBS_14.js"></script>
+        <script src="data/SoloKritis_16.js"></script>
+        <script src="data/BSoloRiver_17.js"></script>
+        <script src="data/Real_Solo_18.js"></script>
+        <script src="data/Waduk_GajahMungkur.js"></script>
+        <script src="data/sungai_bengawan_solo.js"></script>
+        <script src="data/usulan_area_konservasi.js"></script>
+        <script>
+        var highlightLayer;
+        
+        function highlightFeature(e) {
+            highlightLayer = e.target;
+            highlightLayer.openPopup();
+        }
+        var map = L.map('map', {
+            zoomControl:false, maxZoom:28, minZoom:1
+        })
+        var hash = new L.Hash(map);
+        map.attributionControl.setPrefix('<a href="https://github.com/tomchadwin/qgis2web" target="_blank">qgis2web</a> &middot; <a href="https://leafletjs.com" title="A JS library for interactive maps">Leaflet</a> &middot; <a href="https://qgis.org">QGIS</a>');
+        var autolinker = new Autolinker({truncate: {length: 30, location: 'smart'}});
+        // remove popup's row if "visible-with-data"
+        function removeEmptyRowsFromPopupContent(content, feature) {
+         var tempDiv = document.createElement('div');
+         tempDiv.innerHTML = content;
+         var rows = tempDiv.querySelectorAll('tr');
+         for (var i = 0; i < rows.length; i++) {
+             var td = rows[i].querySelector('td.visible-with-data');
+             var key = td ? td.id : '';
+             if (td && td.classList.contains('visible-with-data') && feature.properties[key] == null) {
+                 rows[i].parentNode.removeChild(rows[i]);
+             }
+         }
+         return tempDiv.innerHTML;
+        }
+
+		function addClassToPopupIfMedia(content, popup) {
+			var tempDiv = document.createElement('div');
+			tempDiv.innerHTML = content;
+			if (tempDiv.querySelector('td img')) {
+				popup._contentNode.classList.add('media');
+					setTimeout(function() {
+						popup.update();
+					}, 10);
+			} else {
+				popup._contentNode.classList.remove('media');
+			}
+		}
+        var zoomControl = L.control.zoom({
+            position: 'topleft'
+        }).addTo(map);
+        L.control.locate({locateOptions: {maxZoom: 19}}).addTo(map);
+        var measureControl = new L.Control.Measure({
+            position: 'topleft',
+            primaryLengthUnit: 'meters',
+            secondaryLengthUnit: 'kilometers',
+            primaryAreaUnit: 'sqmeters',
+            secondaryAreaUnit: 'hectares'
+        });
+        measureControl.addTo(map);
+        document.getElementsByClassName('leaflet-control-measure-toggle')[0].innerHTML = '';
+        document.getElementsByClassName('leaflet-control-measure-toggle')[0].className += ' fas fa-ruler';
+        var bounds_group = new L.featureGroup([]);
+        function setBounds() {
+            if (bounds_group.getLayers().length) {
+                map.fitBounds(bounds_group.getBounds());
+            }
+        }
+        map.createPane('pane_GoogleSatellite_0');
+        map.getPane('pane_GoogleSatellite_0').style.zIndex = 400;
+        var layer_GoogleSatellite_0 = L.tileLayer('https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}', {
+            pane: 'pane_GoogleSatellite_0',
+            opacity: 1.0,
+            attribution: '',
+            minZoom: 1,
+            maxZoom: 28,
+            minNativeZoom: 0,
+            maxNativeZoom: 19
+        });
+        layer_GoogleSatellite_0;
+        map.addLayer(layer_GoogleSatellite_0);
+        map.createPane('pane_OpenStreetMap_1');
+        map.getPane('pane_OpenStreetMap_1').style.zIndex = 401;
+        var layer_OpenStreetMap_1 = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            pane: 'pane_OpenStreetMap_1',
+            opacity: 1.0,
+            attribution: '',
+            minZoom: 1,
+            maxZoom: 28,
+            minNativeZoom: 0,
+            maxNativeZoom: 19
+        });
+        layer_OpenStreetMap_1;
+        map.addLayer(layer_OpenStreetMap_1);
+
+       
+        function pop_BatasBS_14(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    if (typeof layer.closePopup == 'function') {
+                        layer.closePopup();
+                    } else {
+                        layer.eachLayer(function(feature){
+                            feature.closePopup()
+                        });
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">kode_prov</th>\
+                        <td class="visible-with-data" id="kode_prov">' + (feature.properties['kode_prov'] !== null ? autolinker.link(String(feature.properties['kode_prov']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">nama_das</th>\
+                        <td class="visible-with-data" id="nama_das">' + (feature.properties['nama_das'] !== null ? autolinker.link(String(feature.properties['nama_das']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">luas_ha</th>\
+                        <td class="visible-with-data" id="luas_ha">' + (feature.properties['luas_ha'] !== null ? autolinker.link(String(feature.properties['luas_ha']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">kd_das</th>\
+                        <td class="visible-with-data" id="kd_das">' + (feature.properties['kd_das'] !== null ? autolinker.link(String(feature.properties['kd_das']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">wil_kerja</th>\
+                        <td class="visible-with-data" id="wil_kerja">' + (feature.properties['wil_kerja'] !== null ? autolinker.link(String(feature.properties['wil_kerja']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_BatasBS_14_0() {
+            return {
+                pane: 'pane_BatasBS_14',
+                opacity: 1,
+                color: 'rgba(37,163,241,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(255,255,255,0.6)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_BatasBS_14');
+        map.getPane('pane_BatasBS_14').style.zIndex = 414;
+        map.getPane('pane_BatasBS_14').style['mix-blend-mode'] = 'normal';
+        var layer_BatasBS_14 = new L.geoJson(json_BatasBS_14, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_BatasBS_14',
+            layerName: 'layer_BatasBS_14',
+            pane: 'pane_BatasBS_14',
+            onEachFeature: pop_BatasBS_14,
+            style: style_BatasBS_14_0,
+        });
+        bounds_group.addLayer(layer_BatasBS_14);
+        map.addLayer(layer_BatasBS_14);
+        map.createPane('pane_SoloKritis_15');
+        map.getPane('pane_SoloKritis_15').style.zIndex = 415;
+        var img_SoloKritis_15 = 'data/SoloKritis_15.png';
+        var img_bounds_SoloKritis_15 = [[-8.118691880910786,110.44064210358523],[-6.8010822379221265,112.66047722666625]];
+        var layer_SoloKritis_15 = new L.imageOverlay(img_SoloKritis_15,
+                                              img_bounds_SoloKritis_15,
+                                              {pane: 'pane_SoloKritis_15'});
+        bounds_group.addLayer(layer_SoloKritis_15);
+        map.addLayer(layer_SoloKritis_15);
+        
+        function pop_SoloKritis_16(feature, layer) {
+            const dn = feature.properties.DN;
+
+            let kategori = '';
+            let fillColor = '#fde2e2';
+            if (dn >= 20 && dn < 67) {
+                kategori = 'Tidak Kritis';
+                fillColor = '#fde2e2';
+            } else if (dn >= 67 && dn < 114) {
+                kategori = 'Potensial Kritis';
+                fillColor = '#f8bdbd';
+            } else if (dn >= 114 && dn < 161) {
+                kategori = 'Agak Kritis';
+                fillColor = '#f67280';
+            } else if (dn >= 161 && dn < 208) {
+                kategori = 'Kritis';
+                fillColor = '#c0392b';
+            } else if (dn >= 208 && dn <= 255) {
+                kategori = 'Sangat Kritis';
+                fillColor = '#7f0000';
+            }
+
+            layer.setStyle({
+                fillColor: fillColor,
+                weight: 1,
+                color: "#888",
+                fillOpacity: 1,
+                interactive: true
+            });
+
+            layer.bindTooltip(`DN: ${dn} (${kategori})`, {
+                sticky: true,
+                direction: 'top'
+            });
+
+            layer.on('mouseover', function (e) {
+                e.target.setStyle({
+                    weight: 1,
+                    color: '#000'
+                });
+            });
+            layer.on('mouseout', function (e) {
+                layer.setStyle({
+                    fillColor: fillColor,
+                    weight: 1,
+                    color: "#888",
+                    fillOpacity: 1
+                });
+            });
+
+            layer.on('click', function (e) {
+                const latlng = e.latlng;
+                const luas_m2 = turf.area(feature);
+                const luas_ha = luas_m2 / 10000;
+
+                // Hapus Chart 2 jika ada
+                const chart2El = document.getElementById('infoChart2');
+                if (chart2El) {
+                    chart2El.remove();
+                    if (window.myChart2) {
+                        window.myChart2.destroy();
+                        window.myChart2 = null;
+                    }
+                }
+
+                const html = `
+                    <h5>Detail Area Kritis</h5>
+                    <table class="table table-bordered table-sm">
+                        <tr><th>DN</th><td>${dn}</td></tr>
+                        <tr><th>Kategori</th><td>${kategori}</td></tr>
+                        <tr><th>Luas</th><td>
+                            ${luas_m2.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m² /
+                            ${luas_ha.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ha
+                        </td></tr>
+                        <tr><th>Latitude</th><td>${latlng.lat.toFixed(6)}</td></tr>
+                        <tr><th>Longitude</th><td>${latlng.lng.toFixed(6)}</td></tr>
+                    </table>
+                `;
+                document.getElementById('infoTable').innerHTML = html;
+
+                const ctx = document.getElementById('infoChart').getContext('2d');
+                if (window.myChart) {
+                    window.myChart.destroy();
+                }
+                window.myChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Luas Lahan'],
+                        datasets: [{
+                            label: `Luas: ${luas_ha.toLocaleString('id-ID', {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2
+                            })} ha`,
+                            data: [luas_ha],
+                            backgroundColor: fillColor,
+                            borderColor: '#444',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            title: { display: true, text: 'Luas Lahan Kritis' },
+                            tooltip: {
+                                callbacks: {
+                                    label: function (context) {
+                                        const value = context.raw;
+                                        return `Luas: ${value.toLocaleString('id-ID', {
+                                            minimumFractionDigits: 2,
+                                            maximumFractionDigits: 2
+                                        })} ha`;
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: { beginAtZero: true }
+                        }
+                    }
+                });
+            });
+        }
+
+        function style_SoloKritis_16_0(feature) {
+            return {
+                pane: 'pane_SoloKritis_16',
+                opacity: 1,
+                color: 'rgba(35,35,35,0.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0,
+                fill: true,
+                fillOpacity: 0.5,
+                fillColor: 'rgba(255,0,0,1.0)',
+                interactive: true,
+            }
+        }
+        map.createPane('pane_SoloKritis_16');
+        map.getPane('pane_SoloKritis_16').style.zIndex = 416;
+        map.getPane('pane_SoloKritis_16').style['mix-blend-mode'] = 'normal';
+        var layer_SoloKritis_16 = new L.geoJson(json_SoloKritis_16, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_SoloKritis_16',
+            layerName: 'layer_SoloKritis_16',
+            pane: 'pane_SoloKritis_16',
+            onEachFeature: pop_SoloKritis_16,
+            style: style_SoloKritis_16_0,
+            renderer: L.canvas(),
+            smoothFactor: 2.0
+        });
+        bounds_group.addLayer(layer_SoloKritis_16);
+        map.addLayer(layer_SoloKritis_16);
+                
+        function pop_Real_Solo_18(feature, layer) {
+            const name = feature.properties.Name;
+
+            layer.bindTooltip(`${name}`, {
+                sticky: true,
+                direction: 'top'
+            });
+            
+            layer.on({
+                mouseout: function (e) {
+                    if (typeof layer.closePopup == 'function') {
+                        layer.closePopup();
+                    } else {
+                        layer.eachLayer(function (feature) {
+                            feature.closePopup();
+                        });
+                    }
+                },
+                mouseover: highlightFeature,
+                click: function (e) {
+                    map.fitBounds(layer.getBounds());
+
+                    const area_m2 = turf.area(feature);
+                    const area_ha = area_m2 / 10000;
+                    const props = feature.properties;
+                    const jumlahBatang = props['Jumlah Batang'] || props.JumlahBatang || '-';
+
+                    let totalLuasSemuaPolygonTerkait_m2 = 0;
+                    let detailKritis = [];
+
+                    json_SoloKritis_16.features.forEach(f => {
+                        const intersect = turf.intersect(f, feature);
+                        if (intersect) {
+                            const luasPolygon_m2 = turf.area(f);
+                            totalLuasSemuaPolygonTerkait_m2 += luasPolygon_m2;
+
+                            const dn = f.properties.DN;
+                            let kategori = '-';
+                            if (dn >= 20 && dn < 67) kategori = 'Tidak Kritis';
+                            else if (dn >= 67 && dn < 114) kategori = 'Potensial Kritis';
+                            else if (dn >= 114 && dn < 161) kategori = 'Agak Kritis';
+                            else if (dn >= 161 && dn < 208) kategori = 'Kritis';
+                            else if (dn >= 208) kategori = 'Sangat Kritis';
+
+                            detailKritis.push({
+                                kategori,
+                                dn,
+                                luas_m2: luasPolygon_m2
+                            });
+                        }
+                    });
+
+                    const totalLuasKritis_ha = totalLuasSemuaPolygonTerkait_m2 / 10000;
+                    const rasioText = `${area_ha.toLocaleString('id-ID', { minimumFractionDigits: 3 })} ha dari ${totalLuasKritis_ha.toLocaleString('id-ID', { minimumFractionDigits: 3 })} ha`;
+
+                    let tabelRincian = `
+                        <table class="table table-bordered table-sm">
+                            <thead><tr>
+                                <th>Kategori</th>
+                                <th>DN</th>
+                                <th>Luas Lahan Kritis</th>
+                            </tr></thead><tbody>
+                    `;
+
+                    detailKritis.forEach(d => {
+                        const luasHa = d.luas_m2 / 10000;
+                        tabelRincian += `
+                            <tr>
+                                <td>${d.kategori}</td>
+                                <td>${d.dn}</td>
+                                <td>${luasHa.toLocaleString('id-ID', { minimumFractionDigits: 2 })} ha</td>
+                            </tr>
+                        `;
+                    });
+
+                    tabelRincian += '</tbody></table>';
+
+                    let html = `
+                        <h5>Detail Lokasi Real Solo</h5>
+                        <table class="table table-bordered table-sm">
+                            <tr><th>Deskripsi</th><td>${props.Name || '-'}</td></tr>
+                            <tr><th>Icon</th><td>${props.icon || '-'}</td></tr>
+                            <tr><th>Luas</th><td>
+                                ${area_m2.toLocaleString('id-ID', { minimumFractionDigits: 0 })} m² /
+                                ${area_ha.toLocaleString('id-ID', { minimumFractionDigits: 3 })} ha
+                            </td></tr>
+                            <tr><th>Jumlah Batang</th><td>${jumlahBatang.toLocaleString('id-ID', { minimumFractionDigits: 0 })}</td></tr>
+                        </table>
+
+                        <hr>
+                        <h6>Perbandingan dengan Total Lahan Kritis Terkait</h6>
+                        <div class="alert alert-warning p-2 mb-3">
+                            Luas Real Solo ini mencakup <strong>${rasioText}</strong>.
+                        </div>
+
+                        <h6>Rincian Lahan Kritis Terkait</h6>
+                        ${ tabelRincian }
+                    `;
+
+                    
+
+                    document.getElementById('infoTable').innerHTML = html;
+
+                    const center = turf.center(feature).geometry.coordinates;
+                    const lat = center[1];
+                    const lng = center[0];
+
+                    reverseGeocodeGoogle(lat, lng, function (lokasi) {
+                        const infoTableEl = document.getElementById('infoTable');
+                        if (infoTableEl) {
+                            const tempDiv = document.createElement('div');
+                            tempDiv.innerHTML = infoTableEl.innerHTML;
+
+                            const table = tempDiv.querySelector('table');
+                            if (table) {
+                                const lokasiRow = document.createElement('tr');
+                                lokasiRow.innerHTML = `<th>Lokasi</th><td>${lokasi}</td>`;
+                                table.appendChild(lokasiRow);
+                                infoTableEl.innerHTML = tempDiv.innerHTML;
+                            }
+                        }
+                    });
+
+                    const ctx = document.getElementById('infoChart')?.getContext('2d');
+                    if (ctx) {
+                        if (window.myChart) window.myChart.destroy();
+                        window.myChart = new Chart(ctx, {
+                            type: 'bar',
+                            data: {
+                                labels: ['Real Solo'],
+                                datasets: [{
+                                    label: `Luas: ${area_ha.toLocaleString('id-ID', { minimumFractionDigits: 3 })} ha`,
+                                    data: [area_ha],
+                                    backgroundColor: '#006400'
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                plugins: {
+                                    legend: { display: false },
+                                    title: { display: true, text: 'Luas Real Solo (ha)' },
+                                    tooltip: {
+                                        callbacks: {
+                                            label: function (context) {
+                                                const value = context.raw;
+                                                return `Luas: ${value.toLocaleString('id-ID', {
+                                                    minimumFractionDigits: 2,
+                                                    maximumFractionDigits: 2
+                                                })} ha`;
+                                            }
+                                        }
+                                    }
+                                },
+                                scales: {
+                                    y: { beginAtZero: true }
+                                }
+                            }
+                        });
+                    }
+
+                    const kategoriWarna = {
+                        "Tidak Kritis": "#fde2e2",
+                        "Potensial Kritis": "#f8bdbd",
+                        "Agak Kritis": "#f67280",
+                        "Kritis": "#c0392b",
+                        "Sangat Kritis": "#7f0000"
+                    };
+
+                    const kategoriData = {};
+                    detailKritis.forEach(d => {
+                        const kategori = d.kategori;
+                        const luasHa = d.luas_m2 / 10000;
+                        if (!kategoriData[kategori]) {
+                            kategoriData[kategori] = 0;
+                        }
+                        kategoriData[kategori] += luasHa;
+                    });
+
+                    let infoChartContainer = document.getElementById('infoChart').parentElement;
+                    let chart2 = document.getElementById('infoChart2');
+                    if (!chart2) {
+                        chart2 = document.createElement('canvas');
+                        chart2.id = 'infoChart2';
+                        chart2.className = 'w-100 mt-3';
+                        chart2.style.maxHeight = '300px';
+                        infoChartContainer.appendChild(chart2);
+                    }
+
+                    const ctx2 = chart2.getContext('2d');
+                    if (window.myChart2) window.myChart2.destroy();
+                    window.myChart2 = new Chart(ctx2, {
+                        type: 'bar',
+                        data: {
+                            labels: Object.keys(kategoriData),
+                            datasets: [{
+                                label: 'Luas Lahan Kritis per Kategori (ha)',
+                                data: Object.values(kategoriData),
+                                backgroundColor: Object.keys(kategoriData).map(k => kategoriWarna[k] || '#ccc'),
+                                borderColor: '#333',
+                                borderWidth: 1
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                title: {
+                                    display: false,
+                                    text: 'Distribusi Luas Lahan Kritis per Kategori'
+                                },
+                                tooltip: {
+                                    callbacks: {
+                                        label: function (context) {
+                                            const value = context.raw;
+                                            return `Luas: ${value.toLocaleString('id-ID', {
+                                                minimumFractionDigits: 2,
+                                                maximumFractionDigits: 2
+                                            })} ha`;
+                                        }
+                                    }
+                                }
+                            },
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    ticks: {
+                                        callback: function (value) {
+                                            return value.toLocaleString('id-ID');
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    });
+                }
+            });
+        }
+
+
+        function style_Real_Solo_18_0(feature) {
+            return {
+                pane: 'pane_Real_Solo_18',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0,
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(0,100,0,1.0)',
+                interactive: true,
+            }
+        }
+
+        map.createPane('pane_Real_Solo_18');
+        map.getPane('pane_Real_Solo_18').style.zIndex = 990;
+        map.getPane('pane_Real_Solo_18').style['mix-blend-mode'] = 'normal';
+        var layer_Real_Solo_18 = new L.geoJson(json_Real_Solo_18, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Real_Solo_18',
+            layerName: 'layer_Real_Solo_18',
+            pane: 'pane_Real_Solo_18',
+            onEachFeature: pop_Real_Solo_18,
+            style: style_Real_Solo_18_0,
+        });
+        bounds_group.addLayer(layer_Real_Solo_18);
+        map.addLayer(layer_Real_Solo_18);
+        function pop_Brantas_19(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    if (typeof layer.closePopup == 'function') {
+                        layer.closePopup();
+                    } else {
+                        layer.eachLayer(function(feature){
+                            feature.closePopup()
+                        });
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">kode_prov</th>\
+                        <td class="visible-with-data" id="kode_prov">' + (feature.properties['kode_prov'] !== null ? autolinker.link(String(feature.properties['kode_prov']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">nama_das</th>\
+                        <td class="visible-with-data" id="nama_das">' + (feature.properties['nama_das'] !== null ? autolinker.link(String(feature.properties['nama_das']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">luas_ha</th>\
+                        <td class="visible-with-data" id="luas_ha">' + (feature.properties['luas_ha'] !== null ? autolinker.link(String(feature.properties['luas_ha']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">kd_das</th>\
+                        <td class="visible-with-data" id="kd_das">' + (feature.properties['kd_das'] !== null ? autolinker.link(String(feature.properties['kd_das']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">wil_kerja</th>\
+                        <td class="visible-with-data" id="wil_kerja">' + (feature.properties['wil_kerja'] !== null ? autolinker.link(String(feature.properties['wil_kerja']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        map.createPane('pane_Waduk_GajahMungkur');
+        map.getPane('pane_Waduk_GajahMungkur').style.zIndex = 990;
+
+        function pop_WadukGajahMungkur(feature, layer) {
+            const ctx = document.getElementById('infoChart').getContext('2d');
+            if (window.myChart) window.myChart.destroy();
+
+            layer.setStyle({
+                color: '#0000ff',
+                weight: 2,
+                fillColor: '#05bef3',
+                fillOpacity: 0.8
+            });
+
+            layer.bindTooltip(`Waduk Gajah Mungkur`, {
+                sticky: true,
+                direction: 'top'
+            });
+
+            layer.on('mouseover', function (e) {
+                e.target.setStyle({
+                    weight: 2,
+                    color: '#0000ff',
+                    fillOpacity: 0.8
+                });
+            });
+
+            layer.on('mouseout', function (e) {
+                layer.setStyle({
+                    weight: 2,
+                    color: '#0000ff',
+                    fillOpacity: 0.8
+                });
+            });
+            
+            // click: function (e) {
+            //     const layerId = L.stamp(layer);
+            //     const latlng = e.latlng;
+            //     const luas_m2 = turf.area(feature);
+            //     const luas_ha = luas_m2 / 10000;
+            //     const nama_id = feature.properties["name:id"] || "Waduk Gajah Mungkur";
+            //     const nama_jv = feature.properties["name:jv"] || "Waduk Gajah Mungkur";
+
+            //     const html = `
+            //         <h5>${nama_id}</h5>
+            //         <table class="table table-bordered table-sm">
+            //             <tr><th>Nama</th><td>${nama_jv}</td></tr>
+            //             <tr><th>Luas</th><td>
+            //                 ${luas_m2.toLocaleString('id-ID', { minimumFractionDigits: 2 })} m² /
+            //                 ${luas_ha.toLocaleString('id-ID', { minimumFractionDigits: 3 })} ha
+            //             </td></tr>
+            //             <tr><th>Latitude</th><td>${latlng.lat.toFixed(6)}</td></tr>
+            //             <tr><th>Longitude</th><td>${latlng.lng.toFixed(6)}</td></tr>
+            //         </table>
+            //     `;
+            //     document.getElementById('infoTable').innerHTML = html;
+
+            //     const ctx = document.getElementById('infoChart').getContext('2d');
+            //     if (window.myChart) window.myChart.destroy();
+            //     window.myChart = new Chart(ctx, {
+            //         type: 'bar',
+            //         data: {
+            //             labels: ['Luas Waduk'],
+            //             datasets: [{
+            //                 label: 'Luas (ha)',
+            //                 data: [luas_ha],
+            //                 backgroundColor: '#3399ff',
+            //                 borderColor: '#0000ff',
+            //                 borderWidth: 1
+            //             }]
+            //         },
+            //         options: {
+            //             responsive: true,
+            //             maintainAspectRatio: false,
+            //             plugins: {
+            //                 legend: { display: false },
+            //                 title: {
+            //                     display: true,
+            //                     text: 'Luas Waduk Gajah Mungkur'
+            //                 },
+            //                 tooltip: {
+            //                     callbacks: {
+            //                         label: function (context) {
+            //                             const value = context.parsed.y;
+            //                             return 'Luas: ' + value.toLocaleString('id-ID', {
+            //                                 minimumFractionDigits: 3
+            //                             }) + ' ha';
+            //                         }
+            //                     }
+            //                 }
+            //             },
+            //             scales: {
+            //                 y: {
+            //                     beginAtZero: true,
+            //                     ticks: {
+            //                         callback: function (value) {
+            //                             return value.toLocaleString('id-ID', {
+            //                                 minimumFractionDigits: 3
+            //                             });
+            //                         }
+            //                     }
+            //                 }
+            //             }
+            //         }
+            //     });
+            // }
+        }
+        
+
+        // Inisialisasi Layer GeoJSON
+        var layer_Waduk_GajahMungkur = new L.geoJson(json_Waduk_GajahMungkur, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_Waduk_GajahMungkur',
+            layerName: 'layer_Waduk_GajahMungkur',
+            pane: 'pane_Waduk_GajahMungkur',
+            onEachFeature: pop_WadukGajahMungkur
+        });
+
+        bounds_group.addLayer(layer_Waduk_GajahMungkur);
+        map.addLayer(layer_Waduk_GajahMungkur);
+
+        // Sungai
+        map.createPane('pane_sungai_bengawan_solo');
+        map.getPane('pane_sungai_bengawan_solo').style.zIndex = 990;
+
+        // Fungsi Interaktif untuk Setiap Fitur
+        function pop_sungai_bengawan_solo(feature, layer) {
+            const name = feature.properties.NAME && feature.properties.NAME.trim() !== '' ? feature.properties.NAME : '-';
+            const fid = feature.properties.FID;
+            // const line_color = fid === 0 ? '#05bef3' : '#0000ff';
+            const line_color = fid === 0 ? '#0000ff' : '#0000ff';
+
+
+            layer.setStyle({
+                color: line_color,
+                weight: 2,
+                opacity: 1
+            });
+
+            // layer.bindTooltip(`${name}`, {
+            //     sticky: true,
+            //     direction: 'top'
+            // });
+
+            layer.on('mouseover', function (e) {
+                e.target.setStyle({
+                    weight: 5,
+                    color: line_color
+                });
+            });
+
+            layer.on('mouseout', function (e) {
+                layer.setStyle({
+                    color: line_color,
+                    weight: 2,
+                    opacity: 1
+                });
+            });
+
+            layer.on('click', function (e) {
+                const latlng = e.latlng;
+
+                const ctx = document.getElementById('infoChart').getContext('2d');
+                if (window.myChart) window.myChart.destroy();
+
+                const chart2El = document.getElementById('infoChart2');
+                if (chart2El) {
+                    chart2El.remove();
+                    if (window.myChart2) {
+                        window.myChart2.destroy();
+                        window.myChart2 = null;
+                    }
+                }
+
+                // Hitung panjang dengan Turf.js
+                const length_km = turf.length(feature, { units: 'kilometers' });
+                const length_m = length_km * 1000;
+
+                const html = `
+                    <h5>Informasi Anak Sungai</h5>
+                    <table class="table table-bordered table-sm">
+                        <tr><th>Nama Sungai</th><td>${name}</td></tr>
+                         <tr><th>Panjang</th><td>
+                            ${length_m.toLocaleString('id-ID', {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2
+                            })} m /
+                            ${length_km.toLocaleString('id-ID', {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2
+                            })} km
+                        </td></tr>
+                        <tr><th>Latitude</th><td>${latlng.lat.toFixed(6)}</td></tr>
+                        <tr><th>Longitude</th><td>${latlng.lng.toFixed(6)}</td></tr>
+                    </table>
+                `;
+                document.getElementById('infoTable').innerHTML = html;
+            });
+        }
+
+        // Inisialisasi Layer GeoJSON
+        var layer_sungai_bengawan_solo = new L.geoJson(json_sungai_bengawan_solo, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_sungai_bengawan_solo',
+            layerName: 'layer_sungai_bengawan_solo',
+            pane: 'pane_sungai_bengawan_solo',
+            onEachFeature: pop_sungai_bengawan_solo
+        });
+
+        // Tambahkan ke Peta dan Bounds Group
+        bounds_group.addLayer(layer_sungai_bengawan_solo);
+        map.addLayer(layer_sungai_bengawan_solo);
+
+        // Usulan Konservasi
+        map.createPane('pane_usulan_konservasi');
+        map.getPane('pane_usulan_konservasi').style.zIndex = 991;
+
+        function pop_usulan_konservasi(feature, layer) {
+            const kode = feature.properties.kode || '-';
+            const luas = feature.properties.luas_ha || 0;
+            const metode = feature.properties.metode_konservasi || '-';
+            
+            const popupContent = `
+                <strong>Kode Lokasi:</strong> ${kode}<br/>
+                <strong>Luas (Ha):</strong> ${luas}<br/>
+                <strong>Metode Konservasi:</strong> ${metode}
+            `;
+
+            layer.bindPopup(popupContent);
+
+            layer.on('mouseover', function (e) {
+                e.target.setStyle({
+                    radius: 10,
+                    fillColor: '#27ae60',
+                    fillOpacity: 0.8
+                });
+            });
+
+            layer.on('mouseout', function (e) {
+                e.target.setStyle({
+                    radius: 6,
+                    fillColor: '#2ecc71',
+                    fillOpacity: 0.6
+                });
+            });
+
+            layer.on('click', function (e) {
+                const ctx = document.getElementById('infoChart').getContext('2d');
+                if (window.myChart) window.myChart.destroy();
+
+                const chart2El = document.getElementById('infoChart2');
+                if (chart2El) {
+                    chart2El.remove();
+                    if (window.myChart2) {
+                        window.myChart2.destroy();
+                        window.myChart2 = null;
+                    }
+                }
+
+                const lat = e.latlng.lat;
+                const lng = e.latlng.lng;
+
+                map.setView([lat, lng], 15);
+                
+                const kode = feature.properties.kode || '-';
+                const luas = feature.properties.luas_ha || 0;
+                const metode = feature.properties.metode_konservasi || '-';
+
+                const html = `
+                    <h5>Detail Usulan Area Konservasi</h5>
+                    <table class="table table-bordered table-sm mb-0" id="detailTable">
+                        <tr><th width="165px">Kode Lokasi</th><td>${kode}</td></tr>
+                        <tr><th>Metode Konservasi</th><td>${metode}</td></tr>
+                        <tr><th>Luas (Ha)</th><td>${luas}</td></tr>
+                        <tr><th>Latitude</th><td>${lat.toFixed(6)}</td></tr>
+                        <tr><th>Longitude</th><td>${lng.toFixed(6)}</td></tr>
+                    </table>
+                `;
+
+                const infoEl = document.getElementById('infoTable');
+                if (infoEl) {
+                    infoEl.innerHTML = html;
+                }
+
+                const sidebar = document.getElementById('sidebar');
+                if (sidebar) {
+                    sidebar.style.display = 'block';
+                }
+
+                reverseGeocodeGoogle(lat, lng, function (lokasi) {
+                    const tempDiv = document.createElement('div');
+                    tempDiv.innerHTML = infoEl.innerHTML;
+
+                    const table = tempDiv.querySelector('table');
+                    if (table) {
+                        const lokasiRow = document.createElement('tr');
+                        lokasiRow.innerHTML = `<th>Lokasi</th><td>${lokasi}</td>`;
+                        table.appendChild(lokasiRow);
+                        infoEl.innerHTML = tempDiv.innerHTML;
+                    }
+                });
+            });
+        }
+
+        var pohonIcon = L.divIcon({
+            className: 'custom-tree-icon',
+            html: `<div class="icon-wrapper">
+            <img src="https://cdn-icons-png.flaticon.com/512/490/490091.png" />
+        </div>`,
+            iconSize: [30, 30],
+            iconAnchor: [15, 15],
+            popupAnchor: [0, -15]
+        });
+
+        var layer_usulan_konservasi = new L.geoJson(json_usulan_konservasi, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_usulan_konservasi',
+            layerName: 'layer_usulan_konservasi',
+            pane: 'pane_usulan_konservasi',
+            // pointToLayer: function (feature, latlng) {
+            //     return L.circleMarker(latlng, {
+            //         radius: 6,
+            //         fillColor: '#2ecc71',
+            //         color: '#000',
+            //         weight: 1,
+            //         opacity: 1,
+            //         fillOpacity: 0.6
+            //     });
+            // },
+            pointToLayer: function (feature, latlng) {
+                return L.marker(latlng, { icon: pohonIcon });
+            },
+            onEachFeature: pop_usulan_konservasi
+        });
+        bounds_group.addLayer(layer_usulan_konservasi);
+        map.addLayer(layer_usulan_konservasi);
+
+        
+        var osmGeocoder = new L.Control.Geocoder({
+            collapsed: true,
+            position: 'topleft',
+            text: 'Search',
+            title: 'Testing'
+        }).addTo(map);
+        document.getElementsByClassName('leaflet-control-geocoder-icon')[0]
+        .className += ' fa fa-search';
+        document.getElementsByClassName('leaflet-control-geocoder-icon')[0]
+        .title += 'Search for a place';
+        var overlaysTree = [
+        {
+            label: '<b>Bengawan Solo</b>',  selectAllCheckbox: true, children: 
+            [
+                {label: 'Aliran Sungai <br /><table><tr><td style="text-align: center;"><img src="legend/BSoloRiver_17.png" /></td><td>Sungai Bengawan Solo</td></tr><tr><td style="text-align: center;"><img src="legend/BS_Anak_Sungai.png" /></td><td>Anak Sungai</td></tr></table>', layer: layer_sungai_bengawan_solo },
+                {label: 'Real Solo<br />', layer: layer_Real_Solo_18},
+                {label: 'Solo Kritis<br /><table><tr><td style="text-align: center;"><img src="legend/SoloKritis_16_TidakKritis0.png" /></td><td>Tidak Kritis</td></tr><tr><td style="text-align: center;"><img src="legend/SoloKritis_16_PotensialKritis1.png" /></td><td>Potensial Kritis</td></tr><tr><td style="text-align: center;"><img src="legend/SoloKritis_16_AgakKritis2.png" /></td><td>Agak Kritis</td></tr><tr><td style="text-align: center;"><img src="legend/SoloKritis_16_Kritis3.png" /></td><td>Kritis</td></tr><tr><td style="text-align: center;"><img src="legend/SoloKritis_16_SangatKritis4.png" /></td><td>Sangat Kritis</td></tr></table>', layer: layer_SoloKritis_16},
+                {label: "Solo Kritis", layer: layer_SoloKritis_15},
+                {label: 'Batas WS <br> &nbsp;&nbsp;&nbsp; Bengawan Solo', layer: layer_BatasBS_14},
+                {label: 'Usulan Area Konservasi', layer: layer_usulan_konservasi}
+            ]
+        },
+            {label: "Open Street Map", layer: layer_OpenStreetMap_1},
+            {label: "Google Satellite", layer: layer_GoogleSatellite_0},]
+        var lay = L.control.layers.tree(null, overlaysTree,{
+            //namedToggle: true,
+            //selectorBack: false,
+            //closedSymbol: '&#8862; &#x1f5c0;',
+            //openedSymbol: '&#8863; &#x1f5c1;',
+            //collapseAll: 'Collapse all',
+            //expandAll: 'Expand all',
+            collapsed: false, 
+        });
+        lay.addTo(map);
+		document.addEventListener("DOMContentLoaded", function() {
+            // set new Layers List height which considers toggle icon
+            function newLayersListHeight() {
+                var layerScrollbarElement = document.querySelector('.leaflet-control-layers-scrollbar');
+                if (layerScrollbarElement) {
+                    var layersListElement = document.querySelector('.leaflet-control-layers-list');
+                    var originalHeight = layersListElement.style.height 
+                        || window.getComputedStyle(layersListElement).height;
+                    var newHeight = parseFloat(originalHeight) - 50;
+                    layersListElement.style.height = newHeight + 'px';
+                }
+            }
+            var isLayersListExpanded = true;
+            var controlLayersElement = document.querySelector('.leaflet-control-layers');
+            var toggleLayerControl = document.querySelector('.leaflet-control-layers-toggle');
+            // toggle Collapsed/Expanded and apply new Layers List height
+            toggleLayerControl.addEventListener('click', function() {
+                if (isLayersListExpanded) {
+                    controlLayersElement.classList.remove('leaflet-control-layers-expanded');
+                } else {
+                    controlLayersElement.classList.add('leaflet-control-layers-expanded');
+                }
+                isLayersListExpanded = !isLayersListExpanded;
+                newLayersListHeight()
+            });	
+			// apply new Layers List height if toggle layerstree
+			if (controlLayersElement) {
+				controlLayersElement.addEventListener('click', function(event) {
+					var toggleLayerHeaderPointer = event.target.closest('.leaflet-layerstree-header-pointer span');
+					if (toggleLayerHeaderPointer) {
+						newLayersListHeight();
+					}
+				});
+			}
+            // Collapsed/Expanded at Start to apply new height
+            setTimeout(function() {
+                toggleLayerControl.click();
+            }, 10);
+            setTimeout(function() {
+                toggleLayerControl.click();
+            }, 10);
+            // Collapsed touch/small screen
+            var isSmallScreen = window.innerWidth < 650;
+            if (isSmallScreen) {
+                setTimeout(function() {
+                    controlLayersElement.classList.remove('leaflet-control-layers-expanded');
+                    isLayersListExpanded = !isLayersListExpanded;
+                }, 500);
+            }  
+        });       
+        setBounds();
+        L.ImageOverlay.include({
+            getBounds: function () {
+                return this._bounds;
+            }
+        });
+
+        function updateSidebar(title, dataObj, id) {
+            let tableHtml = `<h5>${title}</h5><table class="table table-bordered table-sm">`;
+            let chartVal = null;
+            let chartLabel = '';
+
+            const chart2El = document.getElementById('infoChart2');
+            if (chart2El) {
+                chart2El.remove();
+                if (window.myChart2) {
+                    window.myChart2.destroy();
+                    window.myChart2 = null;
+                }
+            }
+
+            for (let key in dataObj) {
+                const val = dataObj[key];
+                // buat <tr> klikable dan beri data-id
+                tableHtml += `<tr class="clickable-row" data-id="${id}"><th>${key}</th><td>${val ?? '-'}</td></tr>`;
+
+                // tangkap angka pertama buat chart
+                if (chartVal === null && typeof val === 'number') {
+                    chartVal = val;
+                    chartLabel = key;
+                }
+            }
+
+            tableHtml += `</table>`;
+            document.getElementById('infoTable').innerHTML = tableHtml;
+
+            // Chart.js
+            const ctx = document.getElementById('infoChart').getContext('2d');
+            if (window.myChart) window.myChart.destroy();
+            if (chartVal !== null) {
+                window.myChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: [chartLabel],
+                        datasets: [{
+                            label: chartLabel,
+                            data: [chartVal],
+                            backgroundColor: 'rgba(75, 192, 192, 0.6)',
+                            borderColor: 'rgba(75, 192, 192, 1)',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            title: { display: false }
+                        },
+                        scales: {
+                            y: { beginAtZero: true }
+                        }
+                    }
+                });
+            }
+
+            setTimeout(() => {
+                document.querySelectorAll('.clickable-row').forEach(row => {
+                    row.addEventListener('click', () => {
+                        const targetId = row.getAttribute('data-id');
+                        const layer = polygonFeatureMap.get(Number(targetId));
+                        if (layer) {
+                            map.fitBounds(layer.getBounds());
+                            layer.openPopup();
+                        }
+                    });
+                });
+            }, 100);
+        }
+
+        function reverseGeocodeGoogle(lat, lng, callback) {
+            const GOOGLE_MAPS_API_KEY = "AIzaSyDYumU-dYmR86u0jRZU8rJu6Ahy--UdRZ8";
+            const url = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${lat},${lng}&key=${GOOGLE_MAPS_API_KEY}`;
+
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === "OK" && data.results.length > 0) {
+                        const address = data.results[0].formatted_address;
+                        callback(address);
+                    } else {
+                        callback("Lokasi tidak ditemukan");
+                    }
+                })
+                .catch(error => {
+                    console.error("Geocoding gagal:", error);
+                    callback("Gagal mengambil lokasi");
+                });
+        }
+        </script>
+        <script>
+            var rect_SoloKritis_15 = null;
+            map.on('overlayadd', function (e) {
+                if (e.layer === layer_SoloKritis_15) {
+                    if (!rect_SoloKritis_15) {
+                        rect_SoloKritis_15 = L.rectangle(
+                            img_bounds_SoloKritis_15,
+                            { color: "#ff0000", weight: 0, fillOpacity: 0, interactive: true }
+                        ).addTo(map);
+
+                        rect_SoloKritis_15.on('click', function () {
+                            const features = json_SoloKritis_16.features;
+
+                            let data = {
+                                "Tidak Kritis": { count: 0, luas_m2: 0 },
+                                "Potensial Kritis": { count: 0, luas_m2: 0 },
+                                "Agak Kritis": { count: 0, luas_m2: 0 },
+                                "Kritis": { count: 0, luas_m2: 0 },
+                                "Sangat Kritis": { count: 0, luas_m2: 0 }
+                            };
+
+                            features.forEach(f => {
+                                const dn = f.properties.DN;
+                                const luas_m2 = turf.area(f); 
+
+                                if (dn >= 20 && dn < 67) {
+                                    data["Tidak Kritis"].count++;
+                                    data["Tidak Kritis"].luas_m2 += luas_m2;
+                                } else if (dn >= 67 && dn < 114) {
+                                    data["Potensial Kritis"].count++;
+                                    data["Potensial Kritis"].luas_m2 += luas_m2;
+                                } else if (dn >= 114 && dn < 161) {
+                                    data["Agak Kritis"].count++;
+                                    data["Agak Kritis"].luas_m2 += luas_m2;
+                                } else if (dn >= 161 && dn < 208) {
+                                    data["Kritis"].count++;
+                                    data["Kritis"].luas_m2 += luas_m2;
+                                } else if (dn >= 208 && dn <= 255) {
+                                    data["Sangat Kritis"].count++;
+                                    data["Sangat Kritis"].luas_m2 += luas_m2;
+                                }
+                            });
+
+                            // Buat Tabel
+                            let html = `
+                                <h5>Jumlah Area Berdasarkan Tingkat Kekritisan</h5>
+                                <table class="table table-bordered table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>Kategori</th>
+                                            <th>Jumlah</th>
+                                            <th>Luas (m²)</th>
+                                            <th>Luas (ha)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                            `;
+
+                            for (let kategori in data) {
+                                const luas_m2 = data[kategori].luas_m2;
+                                const luas_ha = luas_m2 / 10000;
+                                html += `
+                                    <tr>
+                                        <td>${kategori}</td>
+                                        <td>${data[kategori].count.toLocaleString('id-ID')}</td>
+                                        <td>${luas_m2.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                                        <td>${luas_ha.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                                    </tr>
+                                `;
+                            }
+
+                            html += `</tbody></table>`;
+                            document.getElementById('infoTable').innerHTML = html;
+
+                            const ctx = document.getElementById('infoChart').getContext('2d');
+                            if (window.myChart) window.myChart.destroy();
+                            window.myChart = new Chart(ctx, {
+                                type: 'bar',
+                                data: {
+                                    labels: Object.keys(data),
+                                    datasets: [{
+                                        label: 'Jumlah Area',
+                                        data: Object.values(data).map(d => d.count),
+                                        backgroundColor: [
+                                            '#fde2e2', '#f8bdbd', '#f67280', '#c0392b', '#7f0000'
+                                        ],
+                                        borderColor: '#333',
+                                        borderWidth: 1
+                                    }]
+                                },
+                                options: {
+                                    responsive: true,
+                                    maintainAspectRatio: false,
+                                    plugins: {
+                                        legend: { display: false },
+                                        title: { display: true, text: 'Distribusi Jumlah Area' },
+                                        tooltip: {
+                                            callbacks: {
+                                                label: function (context) {
+                                                    const value = context.raw;
+                                                    return `Jumlah: ${value.toLocaleString('id-ID')}`;
+                                                }
+                                            }
+                                        }
+                                    },
+                                    scales: {
+                                        y: {
+                                            beginAtZero: true,
+                                            ticks: {
+                                                callback: function (value) {
+                                                    return value.toLocaleString('id-ID');
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            });
+                        });
+                    }
+                }
+            });
+
+            map.on('overlayremove', function (e) {
+                if (e.layer === layer_SoloKritis_15) {
+                    if (rect_SoloKritis_15) {
+                        map.removeLayer(rect_SoloKritis_15);
+                        rect_SoloKritis_15 = null;
+                    }
+                    document.getElementById('infoTable').innerHTML = '';
+                    const ctx = document.getElementById('infoChart').getContext('2d');
+                    if (window.myChart) {
+                        window.myChart.destroy();
+                    }
+                }
+            });
+
+            map.on('overlayadd', function (e) {
+                if (e.layer === layer_Real_Solo_18) {
+                    setTimeout(() => {
+                        map.fitBounds(layer_Real_Solo_18.getBounds());
+                    }, 200);
+                }
+            });
+
+            map.on('overlayadd', function (e) {
+                if (e.layer === layer_Waduk_GajahMungkur) {
+                    setTimeout(() => {
+                        map.fitBounds(layer_Waduk_GajahMungkur.getBounds());
+                    }, 200);
+                }
+            });
+        </script>
+    </body>
+</html>

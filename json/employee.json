@@ -1,0 +1,82 @@
+[
+	{
+		"id": 1,
+		"name": "John Doe",
+		"nip": "119028123712439",
+		"position_id": 1,
+		"position_name": "Staff",
+		"division": "Sumber Daya Manusia",
+		"position": "Staff",
+		"travel_request_count": 0,
+		"last_sync": "25 Jul 2025, 10:30 am",
+		"avatar": {
+			"type": "initial",
+			"value": "JD",
+			"class": "bg-primary text-inverse-primary"
+		}
+	},
+	{
+		"id": 2,
+		"name": "Jane Smith",
+		"nip": "119028123712440",
+		"position_id": 2,
+		"position_name": "Manager",
+		"division": "Keuangan",
+		"position": "Manager",
+		"travel_request_count": 0,
+		"last_sync": "26 Jul 2025, 11:00 am",
+		"avatar": {
+			"type": "image",
+			"value": "assets/media/avatars/300-2.jpg",
+			"class": ""
+		}
+	},
+	{
+		"id": 3,
+		"name": "Robert Fox",
+		"nip": "119028123712441",
+		"position_id": 3,
+		"position_name": "Supervisor",
+		"division": "Pemasaran",
+		"position": "Supervisor",
+		"travel_request_count": 0,
+		"last_sync": "27 Jul 2025, 09:15 am",
+		"avatar": {
+			"type": "initial",
+			"value": "RF",
+			"class": "bg-warning text-inverse-warning"
+		}
+	},
+	{
+		"id": 4,
+		"name": "Sarah Connor",
+		"nip": "119028123712442",
+		"position_id": 4,
+		"position_name": "Direktur",
+		"division": "Operasional",
+		"position": "Direktur",
+		"travel_request_count": 0,
+		"last_sync": "28 Jul 2025, 08:45 am",
+		"avatar": {
+			"type": "image",
+			"value": "assets/media/avatars/300-3.jpg",
+			"class": ""
+		}
+	},
+	{
+		"id": 5,
+		"name": "Michael Myers",
+		"nip": "119028123712443",
+		"position_id": 1,
+		"position_name": "Staff",
+		"division": "IT",
+		"position": "Staff",
+		"travel_request_count": 5,
+		"last_sync": "29 Jul 2025, 02:30 pm",
+		"avatar": {
+			"type": "initial",
+			"value": "MM",
+			"class": "bg-success text-inverse-success"
+		}
+	}
+]

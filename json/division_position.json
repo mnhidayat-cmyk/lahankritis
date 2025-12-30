@@ -1,0 +1,48 @@
+[
+	{
+		"id": "div_1",
+		"name": "Divisi Sumber Daya Manusia",
+		"positions": [
+			{ "id": "pos_1_1", "name": "Manager SDM" },
+			{ "id": "pos_1_2", "name": "Staff Rekrutmen" },
+			{ "id": "pos_1_3", "name": "Staff Payroll" }
+		]
+	},
+	{
+		"id": "div_2",
+		"name": "Divisi Teknik Informatika",
+		"positions": [
+			{ "id": "pos_2_1", "name": "Manager IT" },
+			{ "id": "pos_2_2", "name": "System Administrator" },
+			{ "id": "pos_2_3", "name": "Software Engineer" },
+			{ "id": "pos_2_4", "name": "IT Support" }
+		]
+	},
+	{
+		"id": "div_3",
+		"name": "Divisi Produksi",
+		"positions": [
+			{ "id": "pos_3_1", "name": "Manager Produksi" },
+			{ "id": "pos_3_2", "name": "Supervisor Produksi" },
+			{ "id": "pos_3_3", "name": "Operator Mesin" }
+		]
+	},
+	{
+		"id": "div_4",
+		"name": "Divisi Pemasaran",
+		"positions": [
+			{ "id": "pos_4_1", "name": "Manager Pemasaran" },
+			{ "id": "pos_4_2", "name": "Sales Executive" },
+			{ "id": "pos_4_3", "name": "Digital Marketer" }
+		]
+	},
+	{
+		"id": "div_5",
+		"name": "Divisi Keuangan",
+		"positions": [
+			{ "id": "pos_5_1", "name": "Manager Keuangan" },
+			{ "id": "pos_5_2", "name": "Akuntan" },
+			{ "id": "pos_5_3", "name": "Kasir" }
+		]
+	}
+]

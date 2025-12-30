@@ -1,0 +1,107 @@
+-- ========================================
+-- Create Sequence for ID
+-- ========================================
+CREATE SEQUENCE SEQ_TRAVEL_REQUESTS_ID
+  MINVALUE 1
+  MAXVALUE 9999999999
+  INCREMENT BY 1
+  START WITH 1
+  NOCACHE;
+
+-- ========================================
+-- Create Table TBL_TRAVEL_REQUESTS
+-- ========================================
+CREATE TABLE TBL_TRAVEL_REQUESTS (
+  -- Identifiers
+  id                NUMBER PRIMARY KEY,
+  uuid              VARCHAR2(36 BYTE) NOT NULL UNIQUE,
+  
+  -- Request Information
+  employee_id       VARCHAR2(36 BYTE) NOT NULL,
+  created_by        VARCHAR2(36 BYTE) NOT NULL,
+  travel_type       VARCHAR2(20 BYTE) NOT NULL,
+  document_number   VARCHAR2(50 BYTE) UNIQUE,
+  note              VARCHAR2(2000 BYTE),
+  
+  -- Approvers
+  approver1_id      VARCHAR2(36 BYTE),
+  approver1_status  VARCHAR2(20 BYTE) DEFAULT 'PENDING',
+  
+  approver2_id      VARCHAR2(36 BYTE),
+  approver2_status  VARCHAR2(20 BYTE) DEFAULT 'PENDING',
+  
+  -- Verification & Payment
+  verificator_id    VARCHAR2(36 BYTE),
+  verificator_status VARCHAR2(20 BYTE),
+  
+  payment_approver_id      VARCHAR2(36 BYTE),
+  payment_approver_status  VARCHAR2(20 BYTE),
+  
+  -- Timestamps (URUTAN DIPERBAIKI DISINI)
+  created_at        TIMESTAMP(6) WITH LOCAL TIME ZONE DEFAULT SYSTIMESTAMP NOT NULL,
+  updated_at        TIMESTAMP(6) WITH LOCAL TIME ZONE DEFAULT SYSTIMESTAMP,
+  deleted_at        TIMESTAMP(6) WITH LOCAL TIME ZONE
+);
+
+-- ========================================
+-- Create Indexes
+-- ========================================
+CREATE INDEX IDX_TR_EMPLOYEE_ID ON TBL_TRAVEL_REQUESTS(EMPLOYEE_ID);
+CREATE INDEX IDX_TR_CREATED_BY ON TBL_TRAVEL_REQUESTS(CREATED_BY);
+CREATE INDEX IDX_TR_APPROVER1_ID ON TBL_TRAVEL_REQUESTS(APPROVER1_ID);
+CREATE INDEX IDX_TR_APPROVER2_ID ON TBL_TRAVEL_REQUESTS(APPROVER2_ID);
+CREATE INDEX IDX_TR_VERIFICATOR_ID ON TBL_TRAVEL_REQUESTS(VERIFICATOR_ID);
+CREATE INDEX IDX_TR_PAYMENT_APPROVER_ID ON TBL_TRAVEL_REQUESTS(PAYMENT_APPROVER_ID);
+CREATE INDEX IDX_TR_CREATED_AT ON TBL_TRAVEL_REQUESTS(CREATED_AT);
+CREATE INDEX IDX_TR_DELETED_AT ON TBL_TRAVEL_REQUESTS(DELETED_AT);
+
+-- ========================================
+-- Add Constraints
+-- ========================================
+-- Constraints untuk approver1_status
+ALTER TABLE TBL_TRAVEL_REQUESTS 
+ADD CONSTRAINT CHK_APPROVER1_STATUS 
+CHECK (APPROVER1_STATUS IN ('PENDING', 'APPROVED', 'REJECTED'));
+
+-- Constraints untuk approver2_status
+ALTER TABLE TBL_TRAVEL_REQUESTS 
+ADD CONSTRAINT CHK_APPROVER2_STATUS 
+CHECK (APPROVER2_STATUS IN ('PENDING', 'APPROVED', 'REJECTED'));
+
+-- Constraints untuk verificator_status
+ALTER TABLE TBL_TRAVEL_REQUESTS 
+ADD CONSTRAINT CHK_VERIFICATOR_STATUS 
+CHECK (VERIFICATOR_STATUS IN ('PENDING', 'APPROVED', 'REVISION', 'REJECTED'));
+
+-- Constraints untuk payment_approver_status
+ALTER TABLE TBL_TRAVEL_REQUESTS 
+ADD CONSTRAINT CHK_PAYMENT_APPROVER_STATUS 
+CHECK (PAYMENT_APPROVER_STATUS IN ('PENDING', 'APPROVED', 'REVISION', 'REJECTED'));
+
+-- Constraints untuk travel_type
+ALTER TABLE TBL_TRAVEL_REQUESTS 
+ADD CONSTRAINT CHK_TRAVEL_TYPE 
+CHECK (TRAVEL_TYPE IN ('dinas', 'diklat', 'luar_negeri'));
+
+-- ========================================
+-- Comments/Documentation
+-- ========================================
+COMMENT ON TABLE TBL_TRAVEL_REQUESTS IS 'Tabel untuk menyimpan data permintaan perjalanan dinas';
+COMMENT ON COLUMN TBL_TRAVEL_REQUESTS.ID IS 'ID Utama (Auto Increment via Sequence di Aplikasi)';
+COMMENT ON COLUMN TBL_TRAVEL_REQUESTS.UUID IS 'UUID Unik untuk setiap record';
+COMMENT ON COLUMN TBL_TRAVEL_REQUESTS.EMPLOYEE_ID IS 'ID Karyawan yang mengajukan permintaan';
+COMMENT ON COLUMN TBL_TRAVEL_REQUESTS.CREATED_BY IS 'ID User yang membuat record';
+COMMENT ON COLUMN TBL_TRAVEL_REQUESTS.TRAVEL_TYPE IS 'Jenis perjalanan (dinas, diklat, luar_negeri)';
+COMMENT ON COLUMN TBL_TRAVEL_REQUESTS.DOCUMENT_NUMBER IS 'Nomor dokumen permintaan perjalanan';
+COMMENT ON COLUMN TBL_TRAVEL_REQUESTS.NOTE IS 'Catatan/keterangan perjalanan';
+COMMENT ON COLUMN TBL_TRAVEL_REQUESTS.APPROVER1_ID IS 'ID Approver Level 1 (Pre-Approver)';
+COMMENT ON COLUMN TBL_TRAVEL_REQUESTS.APPROVER1_STATUS IS 'Status persetujuan Level 1 (PENDING/APPROVED/REJECTED)';
+COMMENT ON COLUMN TBL_TRAVEL_REQUESTS.APPROVER2_ID IS 'ID Approver Level 2 (Post-Approver)';
+COMMENT ON COLUMN TBL_TRAVEL_REQUESTS.APPROVER2_STATUS IS 'Status persetujuan Level 2 (PENDING/APPROVED/REJECTED)';
+COMMENT ON COLUMN TBL_TRAVEL_REQUESTS.VERIFICATOR_ID IS 'ID Verifcator';
+COMMENT ON COLUMN TBL_TRAVEL_REQUESTS.VERIFICATOR_STATUS IS 'Status verifikasi (PENDING/APPROVED/REVISION/REJECTED)';
+COMMENT ON COLUMN TBL_TRAVEL_REQUESTS.PAYMENT_APPROVER_ID IS 'ID Persetujuan Pembayaran';
+COMMENT ON COLUMN TBL_TRAVEL_REQUESTS.PAYMENT_APPROVER_STATUS IS 'Status persetujuan pembayaran (PENDING/APPROVED/REVISION/REJECTED)';
+COMMENT ON COLUMN TBL_TRAVEL_REQUESTS.CREATED_AT IS 'Tanggal dan waktu record dibuat';
+COMMENT ON COLUMN TBL_TRAVEL_REQUESTS.UPDATED_AT IS 'Tanggal dan waktu record terakhir diubah';
+COMMENT ON COLUMN TBL_TRAVEL_REQUESTS.DELETED_AT IS 'Tanggal dan waktu record dihapus (soft delete)';

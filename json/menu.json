@@ -1,0 +1,84 @@
+[
+	{
+		"type": "link",
+		"title": "Peta Lahan Kritis",
+		"icon": "ki-map",
+		"url": "map"
+	},
+	{
+		"type": "heading",
+		"title": "Manajemen Data"
+	},
+	{
+		"type": "link",
+		"title": "Data Lahan Kritis",
+		"icon": "ki-document-text",
+		"url": "data"
+	},
+	{
+		"type": "link",
+		"title": "Data Belum Diverifikasi",
+		"icon": "ki-check-circle",
+		"url": "data/unverified",
+		"badge": {
+			"class": "badge-warning",
+			"text": "!"
+		}
+	},
+	{
+		"type": "link",
+		"title": "Upload GeoJSON",
+		"icon": "ki-cloud-upload",
+		"url": "upload"
+	},
+	{
+		"type": "heading",
+		"title": "Master Data"
+	},
+	{
+		"type": "link",
+		"title": "Wilayah Sungai",
+		"icon": "ki-water",
+		"url": "master/watersheds"
+	},
+	{
+		"type": "link",
+		"title": "Kategori Kritis",
+		"icon": "ki-flag",
+		"url": "master/categories"
+	},
+	{
+		"type": "link",
+		"title": "Jenis Vegetasi",
+		"icon": "ki-leaf",
+		"url": "master/vegetation"
+	},
+	{
+		"type": "link",
+		"title": "Rencana Konservasi",
+		"icon": "ki-notepad",
+		"url": "master/roadmap"
+	},
+	{
+		"type": "heading",
+		"title": "Pengaturan"
+	},
+	{
+		"type": "link",
+		"title": "Manajemen Pengguna",
+		"icon": "ki-profile-user",
+		"url": "admin/users"
+	},
+	{
+		"type": "link",
+		"title": "Peran Pengguna",
+		"icon": "ki-key",
+		"url": "admin/roles"
+	},
+	{
+		"type": "link",
+		"title": "Log Audit",
+		"icon": "ki-information",
+		"url": "admin/logs"
+	}
+]

@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <title>Lahan Kritis - Pilih Wilayah Sungai</title>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+        <link rel="shortcut icon" href="https://grc.jasatirta1.co.id/assets/media/logos/favicon.ico?time=1750911840" />
+        <!-- Bootstrap 5 -->
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+        <style>
+            body {
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                min-height: 100vh;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            }
+            .selection-container {
+                max-width: 1200px;
+                width: 100%;
+                padding: 20px;
+            }
+            .main-card {
+                border-radius: 20px;
+                box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+                overflow: hidden;
+            }
+            .header-section {
+                background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+                color: white;
+                padding: 40px;
+                text-align: center;
+            }
+            .header-section h1 {
+                font-size: 2.5rem;
+                font-weight: bold;
+                margin-bottom: 10px;
+            }
+            .header-section p {
+                font-size: 1.1rem;
+                opacity: 0.9;
+            }
+            .ws-grid {
+                padding: 40px;
+                background: white;
+            }
+            .ws-card {
+                transition: all 0.3s ease;
+                cursor: pointer;
+                border: 2px solid #e0e0e0;
+                border-radius: 15px;
+                padding: 30px;
+                height: 100%;
+                text-align: center;
+                position: relative;
+                overflow: hidden;
+            }
+            .ws-card:before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 5px;
+                background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+                transform: scaleX(0);
+                transition: transform 0.3s ease;
+            }
+            .ws-card:hover:before {
+                transform: scaleX(1);
+            }
+            .ws-card:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+                border-color: #667eea;
+            }
+            .ws-icon {
+                font-size: 4rem;
+                margin-bottom: 20px;
+                display: block;
+            }
+            .ws-card h3 {
+                color: #1e3c72;
+                font-weight: bold;
+                margin-bottom: 10px;
+            }
+            .ws-card p {
+                color: #666;
+                margin: 0;
+            }
+            .ws-badge {
+                display: inline-block;
+                padding: 5px 15px;
+                background: #e8f5e9;
+                color: #2e7d32;
+                border-radius: 20px;
+                font-size: 0.85rem;
+                margin-top: 10px;
+                font-weight: 500;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="selection-container">
+            <div class="card main-card">
+                <div class="header-section">
+                    <h1>🌊 Peta Lahan Kritis</h1>
+                    <p>Silakan pilih Wilayah Sungai (WS) yang ingin ditampilkan</p>
+                </div>
+                <div class="ws-grid">
+                    <div class="row g-4">
+                        <div class="col-md-6 col-lg-4">
+                            <div class="ws-card" onclick="selectWS('bengawan-solo.html')">
+                                <span class="ws-icon">🏞️</span>
+                                <h3>WS Bengawan Solo</h3>
+                                <p>Jawa Tengah & Jawa Timur</p>
+                                <span class="ws-badge">Data Lengkap ✓</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-lg-4">
+                            <div class="ws-card" onclick="selectWS('brantas.html')">
+                                <span class="ws-icon">🌊</span>
+                                <h3>WS Brantas</h3>
+                                <p>Jawa Timur</p>
+                                <span class="ws-badge">Tersedia</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-lg-4">
+                            <div class="ws-card" onclick="selectWS('djratun.html')">
+                                <span class="ws-icon">💧</span>
+                                <h3>WS Djratun Seluna</h3>
+                                <p>Jawa Tengah</p>
+                                <span class="ws-badge">Tersedia</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-lg-4">
+                            <div class="ws-card" onclick="selectWS('serayu.html')">
+                                <span class="ws-icon">🏔️</span>
+                                <h3>WS Serayu Bogowonto</h3>
+                                <p>Jawa Tengah</p>
+                                <span class="ws-badge">Tersedia</span>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-lg-4">
+                            <div class="ws-card" onclick="selectWS('toba.html')">
+                                <span class="ws-icon">⛰️</span>
+                                <h3>WS Toba Asahan</h3>
+                                <p>Sumatera Utara</p>
+                                <span class="ws-badge">Tersedia</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            function selectWS(page) {
+                // Add loading effect
+                const card = event.currentTarget;
+                card.style.opacity = '0.7';
+                card.style.transform = 'scale(0.95)';
+                
+                // Redirect after short delay
+                setTimeout(() => {
+                    window.location.href = page;
+                }, 300);
+            }
+        </script>
+    </body>
+</html>
